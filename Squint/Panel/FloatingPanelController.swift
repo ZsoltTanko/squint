@@ -15,6 +15,9 @@ final class FloatingPanelController {
     private var defaultsObserver: NSObjectProtocol?
     private var liveResizeEndObserver: NSObjectProtocol?
     private var settingsCancellable: AnyCancellable?
+    /// The app that was in front when the panel opened; it gets the focus back
+    /// when the panel closes (see `FocusReturn`).
+    private var returnFocusTo: NSRunningApplication?
 
     init(modelStore: ModelStore, presetStore: PromptPresetStore, registry: ProviderRegistry, settings: SettingsStore) {
         self.modelStore = modelStore
@@ -130,6 +133,11 @@ final class FloatingPanelController {
         // status, so the OS-level MRU still has the source app at slot 1.
         applyPanelLevelForCurrentMode()
         applyActivationPolicyForCurrentMode(panelWillBecomeVisible: true)
+        returnFocusTo = FocusReturn.appToRemember(
+            frontmost: NSWorkspace.shared.frontmostApplication,
+            squint: NSRunningApplication.current,
+            remembered: returnFocusTo
+        )
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
 
@@ -176,9 +184,18 @@ final class FloatingPanelController {
     }
 
     func close() {
+        let squintIsActive = NSApp.isActive
         viewModel.cancelStreaming()
         panel.orderOut(nil)
         restoreAccessoryPolicyIfAppropriate()
+        if let app = returnFocusTo,
+           FocusReturn.shouldHandBack(squintIsActive: squintIsActive,
+                                      otherSquintWindowOpen: SettingsWindowController.shared.isVisible,
+                                      rememberedAppIsRunning: !app.isTerminated) {
+            NSApp.yieldActivation(to: app)
+            app.activate()
+        }
+        returnFocusTo = nil
     }
 
     func showPermissionsCheck() {

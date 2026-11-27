@@ -314,6 +314,22 @@ The Launch Services index in particular is sticky — without `lsregister -f`, d
 
 ---
 
+## Closing the panel covers the app you came from
+
+### Symptom
+
+You invoke Squint over a menu-bar-only app (one with no Dock icon, such as a scratchpad that lives in the menu bar), press Esc, and that app seems to close too. Its window is in fact still open, but another app, such as the browser, has taken the focus and its windows cover it.
+
+### Cause
+
+When the panel closes, Squint drops back to `.accessory`. macOS then hands the focus to the most recent *regular* app and brings its windows forward. Menu-bar-only apps run as `.accessory` too, so they are skipped, even though they were in front a moment ago.
+
+### Fix
+
+`FloatingPanelController.present(...)` remembers the app that was in front just before `NSApp.activate(...)`, and `close()` gives the focus back to it with `NSApp.yieldActivation(to:)` and `activate()`. The decision lives in `FocusReturn` and is unit-tested. It only happens when Squint still has the focus as the panel closes (Esc, the ✕): a panel closed because you clicked into another app (the *Close* click-off mode) leaves you where you clicked. It also doesn't happen while the Settings window is open, or when the remembered app has quit. A panel opened from the Services menu remembers nothing, because the Services handler activates Squint before the panel opens; closing it behaves as before.
+
+---
+
 ## Anything else
 
 Capture the `os.Logger` stream (see Quick triage above), file an issue, and link to the relevant spec section if behavior diverges from intent.

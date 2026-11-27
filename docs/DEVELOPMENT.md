@@ -107,6 +107,7 @@ The test bundle (`SquintTests/`) covers the pure-Swift parts:
 - `ModelStoreTests` — CRUD, default-model promotion, JSON round-trip across instances.
 - `KeychainStoreTests` — write / read / delete / overwrite against a test-scoped Keychain service.
 - `SelectionCaptureServiceTests` — manual-input fallthrough.
+- `FocusReturnTests` — which app gets the focus back when the panel closes.
 
 UI, Services, hotkey, and Accessibility paths are deliberately not unit-tested — they're tested manually because their behavior depends on actual OS state (TCC permissions, frontmost app, pasteboard, Services menu cache).
 
